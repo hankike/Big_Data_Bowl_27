@@ -27,7 +27,7 @@ oline = oline.merge(
 
 # Creating drills
 drills = combine_tracking.merge(
-    oline[['nfl_id', 'weight', 'display_name']],
+    oline[['nfl_id', 'weight']],
     on='nfl_id',
     how='inner'
 )
@@ -38,7 +38,7 @@ drills = drills.sort_values(
 
 # Creating drill_average
 drill_average = (
-    drills.groupby(['nfl_id', 'display_name', 'drill_name'])
+    drills.groupby(['nfl_id', 'drill_name'])
     .agg(
         average_acceleration=('a', 'mean'),
         weight=('weight', 'first')
@@ -64,25 +64,6 @@ drill_average['drill_name'] = drill_average['drill_name'].replace({
     'SHORT_SHUTTLE': 'Short Shuttle',
     'THREE_CONE_DRILL': '3-Cone drill'
 })
-
-drill_classes = {
-    '3-Cone drill': 'athletic',
-    '40 yd dash': 'athletic',
-    'Short Shuttle': 'athletic',
-
-    'Mirror Drill': 'pass',
-    'Wave Drill': 'pass',
-    'Screen Drill': 'pass',
-    'Pass Rush Drop': 'pass',
-
-    'Pull Deep Short Left': 'rush',
-    'Pull Fold Right': 'rush',
-    'Pull Long Right': 'rush'
-}
-
-drill_average['drill_class'] = (
-    drill_average['drill_name'].map(drill_classes)
-)
 
 # Creating plays and then rushing and passing
 plays = player_play.loc[
