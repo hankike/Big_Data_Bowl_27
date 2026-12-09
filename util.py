@@ -269,34 +269,66 @@ career_from_pass['career_combined_snaps'] = (
     career_from_pass['career_special_teams_snaps']
 )
 
+# Creating a snaps per game
+career_from_pass['career_snaps_per_game'] = (
+    career_from_pass['career_combined_snaps'] /
+    career_from_pass['career_games_active']
+)
+
 # sort
 career_from_pass = career_from_pass.sort_values(
-    by='career_combined_snaps',
+    by='career_snaps_per_game',
     ascending=False
 )
 
-# isolate the top 10
-top_10_ids = career_from_pass.head(10)['nfl_id'].tolist()
+# isolate players in the top third
+everyday_player = career_from_pass.loc[
+    career_from_pass['career_snaps_per_game'] > 49,
+    'nfl_id'
+].tolist()
 
-# determine the force generated for these top 10 players in snaps
-top_10_pass = average_acceleration_pass[
-    average_acceleration_pass['nfl_id'].isin(top_10_ids)
+# determine the force generated for these in snaps
+everyday_pass = average_acceleration_pass[
+    average_acceleration_pass['nfl_id'].isin(everyday_player)
 ].copy()
 
-top_10_run = average_acceleration_run[
-    average_acceleration_run['nfl_id'].isin(top_10_ids)
+everyday_run = average_acceleration_run[
+    average_acceleration_run['nfl_id'].isin(everyday_player)
+].copy()
+
+# isolate players in the middle third
+someday_player = career_from_pass.loc[
+    (career_from_pass['career_snaps_per_game'] > 20) &
+    (career_from_pass['career_snaps_per_game'] < 50),
+    'nfl_id'
+].tolist()
+
+# determine the force generated for these top 10 players in snaps
+someday_pass = average_acceleration_pass[
+    average_acceleration_pass['nfl_id'].isin(someday_player)
+].copy()
+
+someday_run = average_acceleration_run[
+    average_acceleration_run['nfl_id'].isin(someday_player)
 ].copy()
 
 # create a breakdown table for both
 force_stats_pass = average_acceleration_pass.groupby('Time Interval')[
     'Force'].describe()
 
-force_stats_pass_top = top_10_pass.groupby('Time Interval')['Force'].describe()
+force_stats_pass_every = everyday_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_pass_some = someday_pass.groupby('Time Interval')[
+    'Force'].describe()
 
 force_stats_run = average_acceleration_run.groupby('Time Interval')[
     'Force'].describe()
 
-force_stats_run_top = top_10_run.groupby('Time Interval')['Force'].describe()
+force_stats_run_every = everyday_run.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_run_some = someday_run.groupby('Time Interval')['Force'].describe()
 
 # Creating drill_wide to begin the PCA setup
 drill_wide = drill_average.pivot_table(
