@@ -3,13 +3,10 @@
 
 # Imports
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-import scipy
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
+
 
 # Datasets used
 player_play = pd.read_csv("data/player_play.csv")
@@ -18,7 +15,6 @@ game_tracking_2024 = pd.read_csv("data/game_tracking_2024.csv")
 game_tracking_2025 = pd.read_csv("data/game_tracking_2025.csv")
 combine_results = pd.read_csv("data/combine_results.csv")
 combine_tracking = pd.read_csv("data/combine_tracking.csv")
-players = pd.read_csv("data/players.csv")
 career_success = pd.read_csv("data/player_career_successes.csv")
 
 # -------------------Data Preparation-------------------
@@ -39,15 +35,15 @@ plays = player_play.loc[
     ['game_id', 'play_id', 'nfl_id', 'lined_up_position', 'pass_result']
 ]
 
-# Filter all run plays
-rushing = plays[plays['pass_result'].isna()]
+# Filter all pass plays
+passing = plays[plays['pass_result'].notna()]
 
 passing = passing.drop_duplicates(
     subset=['game_id', 'play_id', 'nfl_id']
 )  # make sure no duplicate values
 
-# Filter all pass plays
-passing = plays[plays['pass_result'].notna()]
+# Filter all rush plays
+rushing = plays[plays['pass_result'].isna()]
 
 rushing = rushing.drop_duplicates(
     subset=['game_id', 'play_id', 'nfl_id']
