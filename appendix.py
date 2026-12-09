@@ -342,3 +342,82 @@ force_stats_run_every = everyday_run.groupby('Time Interval')[
     'Force'].describe()
 
 force_stats_run_some = someday_run.groupby('Time Interval')['Force'].describe()
+
+# -------------------PCA Model-------------------
+# Creating drill_wide
+drill_wide = drill_average.pivot_table(
+    index='nfl_id',
+    columns='drill_name',
+    values='Force',
+    aggfunc='mean'
+)
+
+# Dropping low participation drills
+pca_data = drill_wide.drop(
+    columns=["3-Cone drill", "Short Shuttle"],
+    errors="ignore"
+)
+
+# Dropping low participation players
+missing_counts = pca_data.isna().sum(axis=1)
+players_to_remove = missing_counts[missing_counts >= 4].index
+pca_data = pca_data.drop(index=players_to_remove)
+
+
+# Fill remaining missing values with each drill's median
+imputer = SimpleImputer(strategy="median")
+pca_imputed = imputer.fit_transform(pca_data)
+
+# Standardize the data
+scaler = StandardScaler()
+pca_scaled = scaler.fit_transform(pca_imputed)
+
+# Fit PCA
+pca = PCA()
+pca_results = pca.fit_transform(pca_scaled)
+
+# Store component scores
+pca_scores = pd.DataFrame(
+    pca_results,
+    index=pca_data.index,
+    columns=[f"PC{i+1}" for i in range(pca.n_components_)]
+)
+
+# Variance explained
+explained_variance = pd.DataFrame({
+    "Principal Component": [
+        f"PC{i+1}" for i in range(pca.n_components_)
+    ],
+    "Variance Explained": pca.explained_variance_ratio_,
+    "Cumulative Variance": pca.explained_variance_ratio_.cumsum()
+})
+
+# Create a loadings dataframe for all PC's
+loadings = pd.DataFrame(
+    pca.components_.T,
+    index=pca_data.columns,
+    columns=[f"PC{i+1}" for i in range(pca.n_components_)]
+)
+
+# Calculate the 75th percentile of PC1
+pc1_threshold = pca_scores["PC1"].quantile(0.75)
+
+# Get players IDs
+high_pc1_players = pca_scores[
+    pca_scores["PC1"] >= pc1_threshold
+].index.tolist()
+
+# Isolate the force in run and pass plays for these players
+top_pc1_pass = average_acceleration_pass[
+    average_acceleration_pass["nfl_id"].isin(high_pc1_players)
+]
+
+top_pc1_run = average_acceleration_run[
+    average_acceleration_run["nfl_id"].isin(high_pc1_players)
+]
+
+# Determine breakdowns
+force_stats_pass_pc1 = top_pc1_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_run_pc1 = top_pc1_run.groupby('Time Interval')['Force'].describe()
