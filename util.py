@@ -303,7 +303,7 @@ someday_player = career_from_pass.loc[
     'nfl_id'
 ].tolist()
 
-# determine the force generated for these top 10 players in snaps
+# determine the force generated for middle third
 someday_pass = average_acceleration_pass[
     average_acceleration_pass['nfl_id'].isin(someday_player)
 ].copy()
