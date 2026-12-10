@@ -408,3 +408,26 @@ force_stats_pass_pc1 = top_pc1_pass.groupby('Time Interval')[
     'Force'].describe()
 
 force_stats_run_pc1 = top_pc1_run.groupby('Time Interval')['Force'].describe()
+
+# Same process, but now for PC2
+pc2_threshold = pca_scores["PC2"].quantile(0.75)
+
+# Get players IDs
+high_pc2_players = pca_scores[
+    pca_scores["PC2"] >= pc2_threshold
+].index.tolist()
+
+# Isolate the force in run and pass plays for these players
+top_pc2_pass = average_acceleration_pass[
+    average_acceleration_pass["nfl_id"].isin(high_pc2_players)
+]
+
+top_pc2_run = average_acceleration_run[
+    average_acceleration_run["nfl_id"].isin(high_pc2_players)
+]
+
+# determine breakdowns
+force_stats_pass_pc2 = top_pc2_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_run_pc2 = top_pc2_run.groupby('Time Interval')['Force'].describe()
