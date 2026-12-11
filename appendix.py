@@ -440,3 +440,40 @@ force_stats_pass_pc2 = top_pc2_pass.groupby('Time Interval')[
     'Force'].describe()
 
 force_stats_run_pc2 = top_pc2_run.groupby('Time Interval')['Force'].describe()
+
+# Showing quantity of players in PC1
+# every down
+pc1_everyday_overlap = set(high_pc1_players).intersection(everyday_player)
+# rotational
+pc1_someday_overlap = set(high_pc1_players).intersection(someday_player)
+# pc1 and pc2
+pc1_pc2_overlap = set(high_pc1_players).intersection(high_pc2_players)
+# both and every down
+pc1_pc2_everyday_overlap = pc1_pc2_overlap & set(everyday_player)
+# both and rotational
+pc1_pc2_someday_overlap = pc1_pc2_overlap & set(someday_player)
+
+# Code for showing the tables
+pc1_everyday_list = players.loc[
+    players['nfl_id'].isin(pc1_everyday_overlap),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
+
+pc1_someday_list = players.loc[
+    players['nfl_id'].isin(pc1_someday_overlap),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
+
+pc1_pc2_list = players.loc[
+    players['nfl_id'].isin(pc1_pc2_overlap),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
+
+pc1_pc2_some_list = players.loc[
+    players['nfl_id'].isin(pc1_pc2_someday_overlap),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
