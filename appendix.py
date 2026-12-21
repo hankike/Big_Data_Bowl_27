@@ -68,11 +68,11 @@ oline_tracking_run = game_tracking.merge(
 
 # Sort by game_id, play_id, and time so all is in order
 oline_tracking_pass = oline_tracking_pass.sort_values(
-    ['game_id', 'play_id', 'time']
+    ['nfl_id', 'game_id', 'play_id', 'time']
 ).copy()
 
 oline_tracking_run = oline_tracking_run.sort_values(
-    ['game_id', 'play_id', 'time']
+    ['nfl_id', 'game_id', 'play_id', 'time']
 ).copy()
 
 # Create row numbers for every distinct play
