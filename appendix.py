@@ -215,3 +215,205 @@ cramers_v = np.sqrt(
 )
 
 # ================================================= Player Table =================================================
+# Create plays to isolate every play including an offensive lineman
+plays = player_play.loc[
+    (player_play['lined_up_position'] == 'T') |
+    (player_play['lined_up_position'] == 'G') |
+    (player_play['lined_up_position'] == 'C'),
+    ['game_id', 'play_id', 'nfl_id', 'lined_up_position', 'pass_result']
+]
+
+# Isolate passing plays and drop duplicates
+passing = plays[plays['pass_result'].notna()]
+
+passing = passing.drop_duplicates(
+    subset=['game_id', 'play_id', 'nfl_id']
+)
+
+# Repeat for rushing plays
+rushing = plays[plays['pass_result'].isna()]
+
+rushing = rushing.drop_duplicates(
+    subset=['game_id', 'play_id', 'nfl_id']
+)
+
+# Combining all game tracking data
+game_tracking = pd.concat(
+    [game_tracking_2023, game_tracking_2024, game_tracking_2025], ignore_index=True)
+
+# Merge game tracking with our oline dataset
+oline_tracking_pass = game_tracking.merge(
+    oline[['nfl_id', 'weight']],
+    on='nfl_id',
+    how='inner'
+)
+
+# Sort every play by player, game, play, and time
+oline_tracking_pass = oline_tracking_pass.sort_values(
+    ['nfl_id', 'game_id', 'play_id', 'time']
+).copy()
+
+# With each row tracked, group the game_id, play_id, and ndl_id with a new column
+oline_tracking_pass['row_num'] = (
+    oline_tracking_pass.groupby(
+        ['game_id', 'play_id', 'nfl_id']
+    ).cumcount()
+)
+
+# Identify when the snap occurs in this new row and rename it
+snap_rows_pass = (
+    oline_tracking_pass[oline_tracking_pass['event'] == 'ball_snap']
+    [['game_id', 'play_id', 'nfl_id', 'row_num']]
+    .rename(columns={'row_num': 'snap_row'})
+)
+
+# Merge our snap rows into the tracking dataset
+oline_tracking_pass = oline_tracking_pass.merge(
+    snap_rows_pass,
+    on=['game_id', 'play_id', 'nfl_id'],
+    how='left'
+)
+
+# Repeat the same process for run plays
+# Merge game tracking with our oline dataset
+oline_tracking_run = game_tracking.merge(
+    oline[['nfl_id', 'weight']],
+    on='nfl_id',
+    how='inner'
+)
+
+# Sort every play by player, game, play, and time
+oline_tracking_run = oline_tracking_run.sort_values(
+    ['nfl_id', 'game_id', 'play_id', 'time']
+).copy()
+
+# With each row tracked, group the game_id, play_id, and ndl_id with a new column
+oline_tracking_run['row_num'] = (
+    oline_tracking_run.groupby(
+        ['game_id', 'play_id', 'nfl_id']
+    ).cumcount()
+)
+
+# Identify when the snap occurs in this new row and rename it
+snap_rows_run = (
+    oline_tracking_run[oline_tracking_run['event'] == 'ball_snap']
+    [['game_id', 'play_id', 'nfl_id', 'row_num']]
+    .rename(columns={'row_num': 'snap_row'})
+)
+
+# Merge our snap rows into the tracking dataset
+oline_tracking_run = oline_tracking_run.merge(
+    snap_rows_run,
+    on=['game_id', 'play_id', 'nfl_id'],
+    how='left'
+)
+
+# From the snap_row identified, isolate the next 30 rows following the snap
+first_three_pass = oline_tracking_pass[
+    oline_tracking_pass['row_num'].between(
+        oline_tracking_pass['snap_row'],
+        oline_tracking_pass['snap_row'] + 30
+    )
+].copy()
+
+# Merge this with our passing dataset
+first_three_pass = first_three_pass.merge(
+    passing[['game_id', 'play_id', 'nfl_id']],
+    on=['game_id', 'play_id', 'nfl_id'],
+    how='inner'
+)
+
+# Rename for aesthetic purposes
+first_three_pass['seconds_after_snap'] = (
+    first_three_pass['row_num'] - first_three_pass['snap_row']
+) * 0.1
+
+# Again, repeat for run plays
+# From the snap_row identified, isolate the next 30 rows following the snap
+first_three_run = oline_tracking_run[
+    oline_tracking_run['row_num'].between(
+        oline_tracking_run['snap_row'],
+        oline_tracking_run['snap_row'] + 30
+    )
+].copy()
+
+# Merge this with our rushing dataset
+first_three_run = first_three_run.merge(
+    rushing[['game_id', 'play_id', 'nfl_id']],
+    on=['game_id', 'play_id', 'nfl_id'],
+    how='inner'
+)
+
+# Rename for aesthetic purposes
+first_three_run['seconds_after_snap'] = (
+    first_three_run['row_num'] - first_three_run['snap_row']
+) * 0.1
+
+# Create time groups for the intervals used
+time_groups = [1.0, 1.5, 2.0, 2.5, 3.0]
+
+# Create average acceleration by finding average instantaneous acceleration within time groups
+average_acceleration = []
+
+for nfl_id, player_data in first_three_pass.groupby('nfl_id'):
+
+    for seconds in time_groups:
+
+        group = player_data[
+            player_data['seconds_after_snap'] <= seconds
+        ]
+
+        average_acceleration.append({
+            'nfl_id': nfl_id,
+            'Time Interval': f'0.0 - {seconds}',
+            'Average Acceleration': group['a'].mean()
+        })
+
+average_acceleration_pass = pd.DataFrame(average_acceleration)
+
+# Merge this average acceleration with our dataset for passing
+average_acceleration_pass = average_acceleration_pass.merge(
+    first_three_pass[['nfl_id', 'weight']].drop_duplicates('nfl_id'),
+    on='nfl_id',
+    how='left'
+)
+
+# Calculate Force
+average_acceleration_pass['Force'] = (
+    average_acceleration_pass['Average Acceleration'] *
+    average_acceleration_pass['weight']
+)
+
+# Repeat for run plays
+# Time groups will be used from before for rushing as well
+# Create average acceleration by finding average instantaneous acceleration within time groups
+average_acceleration = []
+
+for nfl_id, player_data in first_three_run.groupby('nfl_id'):
+
+    for seconds in time_groups:
+
+        group = player_data[
+            player_data['seconds_after_snap'] <= seconds
+        ]
+
+        average_acceleration.append({
+            'nfl_id': nfl_id,
+            'Time Interval': f'0.0 - {seconds}',
+            'Average Acceleration': group['a'].mean()
+        })
+
+average_acceleration_run = pd.DataFrame(average_acceleration)
+
+# Merge this average acceleration with our dataset for rushing
+average_acceleration_run = average_acceleration_run.merge(
+    first_three_run[['nfl_id', 'weight']].drop_duplicates('nfl_id'),
+    on='nfl_id',
+    how='left'
+)
+
+# Calculate Force
+average_acceleration_run['Force'] = (
+    average_acceleration_run['Average Acceleration'] *
+    average_acceleration_run['weight']
+)
