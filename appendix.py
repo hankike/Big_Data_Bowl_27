@@ -417,3 +417,52 @@ average_acceleration_run['Force'] = (
     average_acceleration_run['Average Acceleration'] *
     average_acceleration_run['weight']
 )
+
+# =================================================== Analysis ===================================================
+# Creating a subset for each of the PC1 groups established earlier
+top25_pass = average_acceleration_pass[
+    average_acceleration_pass['nfl_id'].isin(pc1_groups['Top 25%'])
+].copy()
+
+mid50_75_pass = average_acceleration_pass[
+    average_acceleration_pass['nfl_id'].isin(
+        pc1_groups['50th-75th Percentile'])
+].copy()
+
+bottom50_pass = average_acceleration_pass[
+    average_acceleration_pass['nfl_id'].isin(pc1_groups['Bottom 50%'])
+].copy()
+
+# Creating new subsets for these groups using descriptive stats
+force_stats_pass_top25 = top25_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_pass_mid50_75 = mid50_75_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_pass_bottom50 = bottom50_pass.groupby('Time Interval')[
+    'Force'].describe()
+
+# Repeating the same process for run plays
+# Creating a subset for each of the PC1 groups established earlier
+top25_run = average_acceleration_run[
+    average_acceleration_run['nfl_id'].isin(pc1_groups['Top 25%'])
+].copy()
+
+mid50_75_run = average_acceleration_run[
+    average_acceleration_run['nfl_id'].isin(pc1_groups['50th-75th Percentile'])
+].copy()
+
+bottom50_run = average_acceleration_run[
+    average_acceleration_run['nfl_id'].isin(pc1_groups['Bottom 50%'])
+].copy()
+
+# Creating new subsets for these groups using descriptive stats
+force_stats_run_top25 = top25_run.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_run_mid50_75 = mid50_75_run.groupby('Time Interval')[
+    'Force'].describe()
+
+force_stats_run_bottom50 = bottom50_run.groupby('Time Interval')[
+    'Force'].describe()
