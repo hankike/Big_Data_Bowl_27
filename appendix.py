@@ -203,7 +203,7 @@ everyday_player = career_snaps_game.loc[
 
 # Separate rotational players
 someday_player = career_snaps_game.loc[
-    (career_snaps_game['career_snaps_per_game'] > 20) &
+    (career_snaps_game['career_snaps_per_game'] > 17) &
     (career_snaps_game['career_snaps_per_game'] < 49),
     'nfl_id'
 ].tolist()
@@ -336,7 +336,7 @@ oline_tracking_pass = oline_tracking_pass.sort_values(
     ['nfl_id', 'game_id', 'play_id', 'time']
 ).copy()
 
-# With each row tracked, group the game_id, play_id, and ndl_id with a new column
+# With each row tracked, group the game_id, play_id, and nfl_id with a new column
 oline_tracking_pass['row_num'] = (
     oline_tracking_pass.groupby(
         ['game_id', 'play_id', 'nfl_id']
@@ -370,7 +370,7 @@ oline_tracking_run = oline_tracking_run.sort_values(
     ['nfl_id', 'game_id', 'play_id', 'time']
 ).copy()
 
-# With each row tracked, group the game_id, play_id, and ndl_id with a new column
+# With each row tracked, group the game_id, play_id, and nfl_id with a new column
 oline_tracking_run['row_num'] = (
     oline_tracking_run.groupby(
         ['game_id', 'play_id', 'nfl_id']
@@ -504,16 +504,15 @@ average_acceleration_run['Force'] = (
 # =================================================== Analysis ===================================================
 # Creating a subset for each of the PC1 groups established earlier
 top25_pass = average_acceleration_pass[
-    average_acceleration_pass['nfl_id'].isin(pc1_groups['Top 25%'])
+    average_acceleration_pass['nfl_id'].isin(high_pc1_players)
 ].copy()
 
 mid50_75_pass = average_acceleration_pass[
-    average_acceleration_pass['nfl_id'].isin(
-        pc1_groups['50th-75th Percentile'])
+    average_acceleration_pass['nfl_id'].isin(mid_pc1_players)
 ].copy()
 
 bottom50_pass = average_acceleration_pass[
-    average_acceleration_pass['nfl_id'].isin(pc1_groups['Bottom 50%'])
+    average_acceleration_pass['nfl_id'].isin(low_pc1_players)
 ].copy()
 
 # Creating new subsets for these groups using descriptive stats

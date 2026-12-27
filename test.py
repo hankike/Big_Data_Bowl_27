@@ -222,13 +222,13 @@ cluster_df = pd.DataFrame({
 })
 
 everyday_player = career_snaps_game.loc[
-    career_snaps_game['career_snaps_per_game'] > 49,
+    career_snaps_game['career_snaps_per_game'] >= 49,
     'nfl_id'
 ].tolist()
 
 someday_player = career_snaps_game.loc[
     (career_snaps_game['career_snaps_per_game'] > 20) &
-    (career_snaps_game['career_snaps_per_game'] < 50),
+    (career_snaps_game['career_snaps_per_game'] < 49),
     'nfl_id'
 ].tolist()
 
