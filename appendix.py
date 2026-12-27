@@ -167,12 +167,11 @@ career_snaps_game['career_combined_snaps'] = (
 career_snaps_game['career_snaps_per_game'] = (
     career_snaps_game['career_combined_snaps'] /
     career_snaps_game['career_games_active']
-)
+).fillna(0)
 
 # Sort this dataset
 snaps_sorted = (
     career_snaps_game['career_snaps_per_game']
-    .dropna()
     .sort_values()
     .reset_index(drop=True)
 )
@@ -198,14 +197,20 @@ cluster_df = pd.DataFrame({
 
 # Separate everyday players
 everyday_player = career_snaps_game.loc[
-    career_snaps_game['career_snaps_per_game'] > 49,
+    career_snaps_game['career_snaps_per_game'] >= 49,
     'nfl_id'
 ].tolist()
 
 # Separate rotational players
 someday_player = career_snaps_game.loc[
     (career_snaps_game['career_snaps_per_game'] > 20) &
-    (career_snaps_game['career_snaps_per_game'] < 50),
+    (career_snaps_game['career_snaps_per_game'] < 49),
+    'nfl_id'
+].tolist()
+
+# Separate low impact players
+low_impact = career_snaps_game.loc[
+    career_snaps_game['career_snaps_per_game'] <= 17,
     'nfl_id'
 ].tolist()
 
