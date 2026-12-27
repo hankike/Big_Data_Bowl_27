@@ -10,6 +10,16 @@ from sklearn.decomposition import PCA
 from sklearn.cluster import KMeans
 from scipy.stats import chi2_contingency
 
+# ===================================================== Data =====================================================
+player_play = pd.read_csv("data/player_play.csv")
+game_tracking_2023 = pd.read_csv("data/game_tracking_2023.csv")
+game_tracking_2024 = pd.read_csv("data/game_tracking_2024.csv")
+game_tracking_2025 = pd.read_csv("data/game_tracking_2025.csv")
+combine_results = pd.read_csv("data/combine_results.csv")
+combine_tracking = pd.read_csv("data/combine_tracking.csv")
+players = pd.read_csv("data/players.csv")
+career_success = pd.read_csv("data/player_career_successes.csv")
+
 # ================================================ Dataset Creation ================================================
 # Creating oline
 oline = combine_results.loc[
@@ -34,9 +44,9 @@ drills = combine_tracking.merge(
     how='inner'
 )
 
-# Sort for event_id and time
+# Sort for nfl_id, event_id, and time
 drills = drills.sort_values(
-    ['event_id', 'time']
+    ['nfl_id', 'event_id', 'time']
 ).copy()
 
 # Creating drill_average
@@ -132,6 +142,74 @@ loadings = pd.DataFrame(
 )
 
 # ============================================ Playing Time Breakdown ============================================
+# Finding career snaps per game
+career_snaps_game = oline.merge(
+    career_success[
+        [
+            'nfl_id',
+            'career_offensive_snaps',
+            'career_special_teams_snaps',
+            'career_games_active',
+            'career_games_started'
+        ]
+    ],
+    on='nfl_id',
+    how='left'
+)
+
+# Calculate total snaps for players
+career_snaps_game['career_combined_snaps'] = (
+    career_snaps_game['career_offensive_snaps'] +
+    career_snaps_game['career_special_teams_snaps']
+)
+
+# Calculate snaps per game
+career_snaps_game['career_snaps_per_game'] = (
+    career_snaps_game['career_combined_snaps'] /
+    career_snaps_game['career_games_active']
+)
+
+# Sort this dataset
+snaps_sorted = (
+    career_snaps_game['career_snaps_per_game']
+    .dropna()
+    .sort_values()
+    .reset_index(drop=True)
+)
+
+# Reshape the dataset
+snaps_reshape = snaps_sorted.values.reshape(-1, 1)
+
+# Calculate kmeans
+kmeans = KMeans(
+    n_clusters=3,
+    random_state=42,
+    n_init=10
+)
+
+# Define clusters
+clusters = kmeans.fit_predict(snaps_reshape)
+
+# Apply clusters to this dataframe
+cluster_df = pd.DataFrame({
+    'Snaps Per Game': snaps_sorted,
+    'Cluster': clusters
+})
+
+# Separate everyday players
+everyday_player = career_snaps_game.loc[
+    career_snaps_game['career_snaps_per_game'] > 49,
+    'nfl_id'
+].tolist()
+
+# Separate rotational players
+someday_player = career_snaps_game.loc[
+    (career_snaps_game['career_snaps_per_game'] > 20) &
+    (career_snaps_game['career_snaps_per_game'] < 50),
+    'nfl_id'
+].tolist()
+
+# ============================================== PC1 Breakdown ==============================================
 # Calculate the 75th and 50th percentile of PC1
 pc1_50 = pca_scores["PC1"].quantile(0.50)
 pc1_75 = pca_scores["PC1"].quantile(0.75)
