@@ -548,3 +548,64 @@ force_stats_run_mid50_75 = mid50_75_run.groupby('Time Interval')[
 
 force_stats_run_bottom50 = bottom50_run.groupby('Time Interval')[
     'Force'].describe()
+
+# =================================================== Tables ===================================================
+# Creating table for top 25% of PC1 scorers
+pc1_t25_percentile_players = players.loc[
+    players['nfl_id'].isin(high_pc1_players),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
+
+# Creating a table for every-down players
+full_everyday_players = players.loc[
+    players['nfl_id'].isin(everyday_ids),
+    ['nfl_id', 'display_name', 'draft_year',
+        'nfl_position', 'draft_round', 'draft_overall_pick']
+]
+
+# Round count for top 25% of PC1 scorers
+round_count_pc1 = pc1_t25_percentile_players['draft_round'].value_counts(
+    dropna=False)
+
+# Round count for every-down players
+round_count_every = full_everyday_players['draft_round'].value_counts()
+
+# Adding conditions from the play count grouping
+conditions = [
+    pc1_t25_percentile_players['nfl_id'].isin(everyday_player),
+    pc1_t25_percentile_players['nfl_id'].isin(someday_player),
+    pc1_t25_percentile_players['nfl_id'].isin(low_impact)
+]
+
+# Making them choices
+choices = [
+    'Every-Down Player',
+    'Rotational Player',
+    'Low Impact Player'
+]
+
+# Combining
+pc1_t25_percentile_players['snap_group'] = np.select(
+    conditions,
+    choices,
+    default='Unclassified'
+)
+
+# Merge with career snaps
+pc1_t25_percentile_players = pc1_t25_percentile_players.merge(
+    career_snaps_game[['nfl_id', 'career_snaps_per_game']],
+    on='nfl_id',
+    how='left'
+)
+
+# Round career snaps
+pc1_t25_percentile_players['career_snaps_per_game'] = (
+    pc1_t25_percentile_players['career_snaps_per_game'].round(2)
+)
+
+# Sort by career snaps
+pc1_t25_percentile_players = pc1_t25_percentile_players.sort_values(
+    by='career_snaps_per_game',
+    ascending=False
+).reset_index(drop=True)
