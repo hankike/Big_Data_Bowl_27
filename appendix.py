@@ -525,6 +525,11 @@ force_stats_pass_mid50_75 = mid50_75_pass.groupby('Time Interval')[
 force_stats_pass_bottom50 = bottom50_pass.groupby('Time Interval')[
     'Force'].describe()
 
+# Creating a count for the group sizes
+n_top25 = top25_pass.groupby('Time Interval')['Force'].count()
+n_mid50_75 = mid50_75_pass.groupby('Time Interval')['Force'].count()
+n_bottom50 = bottom50_pass.groupby('Time Interval')['Force'].count()
+
 # Repeating the same process for run plays
 # Creating a subset for each of the PC1 groups established earlier
 top25_run = average_acceleration_run[
